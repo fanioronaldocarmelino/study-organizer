@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{7B9BE3EA-4E6B-45CC-946E-2DBF0A2DD0F2}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>StudyOrganizer</RootNamespace>
+    <AssemblyName>StudyOrganizer</AssemblyName>
+    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <LangVersion>6</LangVersion>
+    <OutputPath>bin\</OutputPath>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="Mono.Data.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Domain\Entities\StudyEntities.cs" />
+    <Compile Include="Domain\Enums\StudyEnums.cs" />
+    <Compile Include="Application\Services\StudyServices.cs" />
+    <Compile Include="Infrastructure\Database\DatabaseConnection.cs" />
+    <Compile Include="Infrastructure\FileManagement\PdfMetadataReader.cs" />
+    <Compile Include="Infrastructure\Repositories\StudyRepositories.cs" />
+    <Compile Include="Presentation\Controls\IconFactory.cs" />
+    <Compile Include="Presentation\Controls\KpiCardControl.cs" />
+    <Compile Include="Presentation\Controls\UiFactory.cs" />
+    <Compile Include="Presentation\Theme\AppTheme.cs" />
+    <Compile Include="Presentation\Forms\CalendarView.cs" />
+    <Compile Include="Presentation\Forms\DashboardView.cs" />
+    <Compile Include="Presentation\Forms\DisciplinesView.cs" />
+    <Compile Include="Presentation\Forms\LibraryView.cs" />
+    <Compile Include="Presentation\Forms\MainForm.cs" />
+    <Compile Include="Presentation\Forms\TasksView.cs" />
+    <Compile Include="Presentation\Forms\Dialogs\NewFolderDialog.cs" />
+    <Compile Include="Presentation\Program.cs" />
+  </ItemGroup>
+
+<Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+</Project>

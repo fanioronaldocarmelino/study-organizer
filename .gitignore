@@ -1,0 +1,30 @@
+
+# Executáveis e ficheiros compilados
+bin/
+obj/
+*.exe
+*.dll
+*.mdb
+*.pdb
+
+# Bases de dados locais
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Ficheiros temporários
+*.tmp
+*.bak
+*.log
+*~
+
+# Configurações pessoais de IDEs
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Ficheiros do sistema operativo
+.DS_Store
+Thumbs.db
