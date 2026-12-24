@@ -22,6 +22,14 @@ O Study Organizer é um projecto desenvolvido em C# com Windows Forms, destinado
 - Mono
 - SQLite
 
+## Capturas de ecrã
+
+### Visão geral
+![Dashboard do Study Organizer](docs/images/dashboard.webp)
+
+### Biblioteca
+![Biblioteca do Study Organizer](docs/images/biblioteca.webp)
+
 ## Arquitectura do projecto
 
 O código está organizado em diferentes camadas:

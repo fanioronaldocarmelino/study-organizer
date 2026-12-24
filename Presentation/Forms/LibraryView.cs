@@ -728,7 +728,7 @@ namespace StudyOrganizer.Presentation.Forms
             {
                 disciplineId = ResolveDisciplineId(selectedFolder);
                 folderId = selectedFolder.Id;
-                return;
+				return;
             }
 
             var discipline = _tree.SelectedNode.Tag as Disciplina;
