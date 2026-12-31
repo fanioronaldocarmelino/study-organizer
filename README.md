@@ -1,4 +1,5 @@
 # Study Organizer
+![](Assets/Branding/study-organize-logo-claro.png)
 
 **Aplicação desktop para organização de materiais académicos.**
 
