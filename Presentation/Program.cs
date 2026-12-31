@@ -3,7 +3,6 @@
 // All rights reserved.
 
 using System;
-using System.IO;
 using System.Windows.Forms;
 using StudyOrganizer.Application.Services;
 using StudyOrganizer.Infrastructure.Database;
@@ -19,7 +18,7 @@ namespace StudyOrganizer.Presentation
             System.Windows.Forms.Application.EnableVisualStyles();
             System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
 
-            var dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "StudyOrganizer.db");
+            var dbPath = DatabaseConnection.ResolveDataPath(AppDomain.CurrentDomain.BaseDirectory, "StudyOrganizer.db");
             var db = new DatabaseConnection(dbPath);
             db.InitializeSchema();
 

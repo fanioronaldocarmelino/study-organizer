@@ -109,6 +109,75 @@ namespace StudyOrganizer.Presentation.Controls
             grid.AutoGenerateColumns = true;
         }
 
+        /// <summary>
+        /// Reorganiza um formulário em várias linhas quando não cabe na largura disponível.
+        /// Cada grupo (rótulo + campo, ou botão) move-se em conjunto. Com largura suficiente,
+        /// as posições originais são mantidas.
+        /// </summary>
+        public static void MakeFormResponsive(ScrollableControl view, Panel card, TableLayoutPanel layout, params Control[][] groups)
+        {
+            const int margin = 16;
+            const int gap = 8;
+            const int rowStep = 58;
+
+            var original = new System.Collections.Generic.Dictionary<Control, Rectangle>();
+            foreach (Control[] group in groups)
+                foreach (Control control in group)
+                    original[control] = control.Bounds;
+
+            int baseCardHeight = card.Height;
+            float baseRowHeight = layout.RowStyles[0].Height;
+            card.AutoScroll = false;
+            view.AutoScroll = true;
+
+            System.EventHandler reflow = delegate
+            {
+                int available = card.ClientSize.Width - margin;
+                if (available <= margin)
+                    return;
+
+                int row = 0, shift = 0, previousRight = 0;
+                foreach (Control[] group in groups)
+                {
+                    int left = int.MaxValue, width = 0;
+                    foreach (Control control in group)
+                        left = System.Math.Min(left, original[control].Left);
+                    foreach (Control control in group)
+                    {
+                        int w = control is Button ? control.Width : original[control].Width;
+                        width = System.Math.Max(width, original[control].Left - left + w);
+                    }
+
+                    int x = left - shift;
+                    if (previousRight > 0)
+                        x = System.Math.Max(x, previousRight + gap);
+                    if (previousRight > 0 && x + width > available)
+                    {
+                        row++;
+                        x = margin;
+                    }
+                    shift = left - x;
+                    previousRight = x + width;
+
+                    foreach (Control control in group)
+                    {
+                        Rectangle bounds = original[control];
+                        control.Location = new Point(bounds.Left - shift, bounds.Top + row * rowStep);
+                        if (!(control is Button) && !(control is Label))
+                            control.Width = System.Math.Min(bounds.Width, System.Math.Max(60, available - control.Left));
+                    }
+                }
+
+                int extra = row * rowStep;
+                card.Height = baseCardHeight + extra;
+                layout.RowStyles[0].Height = baseRowHeight + extra;
+                view.AutoScrollMinSize = new Size(300, (int)baseRowHeight + extra + 180);
+            };
+
+            card.SizeChanged += reflow;
+            view.Layout += delegate { reflow(view, System.EventArgs.Empty); };
+        }
+
         public static void StyleInput(Control control)
         {
             control.Font = AppTheme.UiFont;

@@ -140,7 +140,7 @@ SELECT
 			using (var conn = _db.OpenConnection())
 			using (var cmd = conn.CreateCommand())
 			{
-				cmd.CommandText = "DELETE FROM Pasta WHERE ID = @id";
+				cmd.CommandText = "DELETE FROM Pastas WHERE Id = @id;";
 				cmd.Parameters.AddWithValue("@id", id);
 				cmd.ExecuteNonQuery();
 			}
@@ -199,6 +199,18 @@ INSERT INTO Documentos (
                 cmd.CommandText = "UPDATE Documentos SET CaminhoCompleto = @p, NomeOriginal = @n WHERE Id = @id;";
                 cmd.Parameters.AddWithValue("@p", novoCaminho);
                 cmd.Parameters.AddWithValue("@n", System.IO.Path.GetFileName(novoCaminho));
+                cmd.Parameters.AddWithValue("@id", id);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>Remove o registo (as notas saem em cascata). O ficheiro no disco não é apagado.</summary>
+        public void Delete(int id)
+        {
+            using (var conn = _db.OpenConnection())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "DELETE FROM Documentos WHERE Id = @id;";
                 cmd.Parameters.AddWithValue("@id", id);
                 cmd.ExecuteNonQuery();
             }

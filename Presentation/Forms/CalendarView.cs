@@ -99,6 +99,12 @@ namespace StudyOrganizer.Presentation.Forms
             layout.Controls.Add(formCard, 0, 0);
             layout.Controls.Add(gridCard, 0, 1);
             Controls.Add(layout);
+
+            UiFactory.MakeFormResponsive(this, formCard, layout,
+                new Control[] { eventLabel, _title },
+                new Control[] { dateLabel, _date },
+                new Control[] { typeLabel, _type },
+                new Control[] { add });
         }
 
         private static void StyleTextBox(TextBox box)

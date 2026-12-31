@@ -24,6 +24,9 @@ namespace StudyOrganizer.Presentation.Forms
         private readonly FlowLayoutPanel _tasksList;
         private readonly FlowLayoutPanel _eventsList;
 
+        /// <summary>Pedido para abrir outra página (a chave é a usada pelo MainForm).</summary>
+        public event Action<string> PageRequested;
+
         public DashboardView(StudyFacade facade)
         {
             _facade = facade;
@@ -49,13 +52,18 @@ namespace StudyOrganizer.Presentation.Forms
             cards.Controls.Add(_pending);
             cards.Controls.Add(_completed);
 
+            _disciplines.Click += delegate { RequestPage("disciplines"); };
+            _documents.Click += delegate { RequestPage("library"); };
+            _pending.Click += delegate { RequestPage("tasks"); };
+            _completed.Click += delegate { RequestPage("tasks"); };
+
             var columns = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
                 BackColor = AppTheme.Background,
                 ColumnCount = 2,
                 RowCount = 1,
-                Padding = new Padding(0, 6, 0, 0)
+                Padding = new Padding(5, 6, 0, 0)
             };
             columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
             columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50f));
@@ -75,7 +83,28 @@ namespace StudyOrganizer.Presentation.Forms
 
             Controls.Add(columns);
             Controls.Add(cards);
+
+            // Os indicadores passam para a linha seguinte quando falta largura.
+            cards.WrapContents = true;
+            cards.AutoScroll = false;
+            AutoScroll = true;
+            cards.Layout += delegate
+            {
+                int bottom = 0;
+                foreach (Control card in cards.Controls)
+                    bottom = Math.Max(bottom, card.Bottom);
+                int height = bottom + 6;
+                if (cards.Height != height)
+                    cards.Height = height;
+                AutoScrollMinSize = new Size(300, height + 260);
+            };
             RefreshData();
+        }
+
+        private void RequestPage(string key)
+        {
+            if (PageRequested != null)
+                PageRequested(key);
         }
 
         private Panel BuildListCard(string title, string description)
@@ -101,6 +130,13 @@ namespace StudyOrganizer.Presentation.Forms
             panel.Controls.Add(sub);
             panel.Controls.Add(list);
             panel.Tag = list;
+
+            // A lista e as linhas acompanham o tamanho do cartão.
+            panel.SizeChanged += delegate
+            {
+                list.Size = new Size(Math.Max(0, panel.ClientSize.Width - 32), Math.Max(0, panel.ClientSize.Height - 84));
+                FitRows(list);
+            };
             return panel;
         }
 
@@ -143,6 +179,21 @@ namespace StudyOrganizer.Presentation.Forms
             }
             if (eventCount == 0)
                 AddEmptyRow(_eventsList, "Não existem eventos futuros agendados.");
+
+            FitRows(_tasksList);
+            FitRows(_eventsList);
+        }
+
+        private static void FitRows(FlowLayoutPanel list)
+        {
+            int width = Math.Max(120, list.ClientSize.Width - SystemInformation.VerticalScrollBarWidth);
+            foreach (Control row in list.Controls)
+            {
+                if (row is Panel)
+                    row.Width = width;
+                else
+                    row.MaximumSize = new Size(width, 0);
+            }
         }
 
         private void AddListRow(FlowLayoutPanel parent, string title, string detail, Color accent)

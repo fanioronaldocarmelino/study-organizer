@@ -111,6 +111,14 @@ namespace StudyOrganizer.Presentation.Forms
             layout.Controls.Add(formCard, 0, 0);
             layout.Controls.Add(gridCard, 0, 1);
             Controls.Add(layout);
+
+            UiFactory.MakeFormResponsive(this, formCard, layout,
+                new Control[] { taskLabel, _title },
+                new Control[] { deadlineLabel, _deadline },
+                new Control[] { priorityLabel, _priority },
+                new Control[] { add },
+                new Control[] { complete },
+                new Control[] { excluirTarefa });
         }
 
         private static void StyleTextBox(TextBox box)

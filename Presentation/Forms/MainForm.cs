@@ -29,12 +29,17 @@ namespace StudyOrganizer.Presentation.Forms
 
             _facade = facade;
             Text = "Study Organizer | Gestão académica";
-            StartPosition = FormStartPosition.CenterScreen;
+            // A janela é centrada em OnLoad, já com o tamanho final.
+            StartPosition = FormStartPosition.Manual;
             this.Size = AjustarResolucao();
-            MinimumSize = new Size(960, 600);
+            var screen = CurrentWorkingArea();
+            MinimumSize = new Size(Math.Min(640, screen.Width), Math.Min(480, screen.Height));
             BackColor = AppTheme.Background;
             ForeColor = AppTheme.Text;
             Font = AppTheme.UiFont;
+            Icon appIcon = BrandAssets.LoadIcon();
+            if (appIcon != null)
+                Icon = appIcon;
 
             BuildPages();
             BuildShell();
@@ -43,7 +48,7 @@ namespace StudyOrganizer.Presentation.Forms
 
         private Size AjustarResolucao()
 		{
-			var workingArea = Screen.FromControl(this).WorkingArea;
+			var workingArea = CurrentWorkingArea();
 
 			int targetWidth = Math.Min(1280, workingArea.Width);
 			int targetHeight = Math.Min(720, workingArea.Height);
@@ -52,10 +57,29 @@ namespace StudyOrganizer.Presentation.Forms
 		}
 
 
+        /// <summary>Área útil do ecrã onde está o rato. Não cria a janela antes do tempo.</summary>
+        private static Rectangle CurrentWorkingArea()
+        {
+            return Screen.FromPoint(Cursor.Position).WorkingArea;
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            Rectangle area = CurrentWorkingArea();
+            Location = new Point(
+                area.Left + Math.Max(0, (area.Width - Width) / 2),
+                area.Top + Math.Max(0, (area.Height - Height) / 2));
+        }
+
         private void BuildPages()
         {
-            _pages.Add("dashboard", new DashboardView(_facade));
-            _pages.Add("library", new LibraryView(_facade));
+            var dashboard = new DashboardView(_facade);
+            dashboard.PageRequested += ShowPage;
+            _pages.Add("dashboard", dashboard);
+            var library = new LibraryView(_facade);
+            library.AddDisciplineRequested += delegate { ShowPage("disciplines"); };
+            _pages.Add("library", library);
             _pages.Add("disciplines", new DisciplinesView(_facade));
             _pages.Add("tasks", new TasksView(_facade));
             _pages.Add("calendar", new CalendarView(_facade));
@@ -126,6 +150,10 @@ namespace StudyOrganizer.Presentation.Forms
             statusLabel.Location = new Point(26, 5);
             var rodapeLabel = UiFactory.Label("Fânio Carmelino", 8.5f, false, AppTheme.Muted);
             rodapeLabel.Location = new Point(status.Width + 720, 5);
+            status.SizeChanged += delegate
+            {
+                rodapeLabel.Left = status.ClientSize.Width - rodapeLabel.Width - 26;
+            };
             status.Controls.Add(rodapeLabel);
             status.Controls.Add(statusLabel);
 
@@ -150,6 +178,21 @@ namespace StudyOrganizer.Presentation.Forms
                 Font = new Font(FontFamily.GenericSansSerif, 19f, FontStyle.Bold)
             };
             mark.Controls.Add(markText);
+
+            // Com o ícone disponível, substitui o "S" no mesmo espaço de 40x40.
+            Image iconImage = BrandAssets.LoadIconImage();
+            if (iconImage != null)
+            {
+                mark.Controls.Clear();
+                markText.Dispose();
+                mark.BackColor = Color.Transparent;
+                mark.Controls.Add(new PictureBox
+                {
+                    Dock = DockStyle.Fill,
+                    SizeMode = PictureBoxSizeMode.Zoom,
+                    Image = iconImage
+                });
+            }
             var brandTitle = UiFactory.Label("Study Organizer", 11f, true, AppTheme.Text);
             brandTitle.Location = new Point(52, 7);
             var brandSub = UiFactory.Label("GESTÃO ACADÉMICA", 8.0f, true, AppTheme.Muted);
@@ -191,6 +234,17 @@ namespace StudyOrganizer.Presentation.Forms
                 navPanel.Controls.Add(button);
                 _navigation.Add(key, button);
             }
+
+            // Em janelas baixas o menu ganha scroll vertical.
+            navPanel.AutoScroll = false;
+            navPanel.SizeChanged += delegate
+            {
+                bool scroll = navPanel.Height < 8 + keys.Length * 46;
+                navPanel.AutoScroll = false;
+                foreach (Control control in navPanel.Controls)
+                    control.Width = scroll ? 160 : 190;
+                navPanel.AutoScroll = scroll;
+            };
 
             var footer = new Panel { Dock = DockStyle.Bottom, Height = 112, BackColor = Color.Transparent };
             var separator = new Label { Left = 0, Top = 0, Width = 190, Height = 1, BackColor = AppTheme.Border };

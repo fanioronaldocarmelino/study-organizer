@@ -7,7 +7,9 @@ mkdir -p bin
 SOURCES=$(find Domain Application Infrastructure Presentation -type f -name '*.cs' | sort)
 
 mcs -langversion:6 \
+    -platform:x86 \
     -target:winexe \
+    -win32icon:Assets/Branding/study-organizer-icone.ico \
     -out:bin/StudyOrganizer.exe \
     -r:System.Windows.Forms \
     -r:System.Drawing \

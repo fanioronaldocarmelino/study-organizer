@@ -26,6 +26,71 @@ namespace StudyOrganizer.Infrastructure.Database
             ConnectionString = "Data Source=" + DbPath + ";Version=3;FailIfMissing=False;";
         }
 
+        /// <summary>
+        /// Windows: %LOCALAPPDATA%\StudyOrganizer   Linux: ~/.local/share/StudyOrganizer
+        /// Uma base antiga (junto do executável ou em "Data") é copiada para lá uma única vez.
+        /// </summary>
+        public static string ResolveDataPath(string baseDirectory, string fileName)
+        {
+            string legacyPath = NewestExisting(
+                Path.Combine(Path.Combine(baseDirectory, "Data"), fileName),
+                Path.Combine(baseDirectory, fileName));
+
+            try
+            {
+                string root = Environment.GetFolderPath(
+                    Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
+                if (string.IsNullOrEmpty(root))
+                    throw new DirectoryNotFoundException("Pasta de dados do utilizador indisponível.");
+
+                string folder = Path.Combine(root, "StudyOrganizer");
+                Directory.CreateDirectory(folder);
+                string newPath = Path.Combine(folder, fileName);
+
+                if (!File.Exists(newPath) && legacyPath != null)
+                {
+                    // Copia para um nome temporário: uma cópia incompleta nunca passa por base válida.
+                    string temporary = newPath + ".tmp";
+                    File.Copy(legacyPath, temporary, true);
+                    if (File.Exists(legacyPath + "-journal"))
+                        File.Copy(legacyPath + "-journal", newPath + "-journal", true);
+                    File.Move(temporary, newPath);
+                    KeepAsOld(legacyPath);
+                }
+                return newPath;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("Não foi possível usar a pasta de dados: " + ex.Message);
+                return legacyPath ?? Path.Combine(baseDirectory, fileName);
+            }
+        }
+
+        private static string NewestExisting(params string[] paths)
+        {
+            string newest = null;
+            foreach (string path in paths)
+            {
+                if (File.Exists(path) && (newest == null || File.GetLastWriteTimeUtc(path) > File.GetLastWriteTimeUtc(newest)))
+                    newest = path;
+            }
+            return newest;
+        }
+
+        /// <summary>A base antiga fica como cópia de segurança, com outro nome.</summary>
+        private static void KeepAsOld(string path)
+        {
+            try
+            {
+                if (!File.Exists(path + ".antiga"))
+                    File.Move(path, path + ".antiga");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("A base antiga não foi renomeada: " + ex.Message);
+            }
+        }
+
         public SqliteConnection OpenConnection()
         {
             var conn = new SqliteConnection(ConnectionString);

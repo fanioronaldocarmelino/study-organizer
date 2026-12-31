@@ -39,6 +39,10 @@ namespace StudyOrganizer.Presentation.Forms
         private readonly Button _newNoteButton;
         private readonly ImageList _images = new ImageList();
         private ToolTip _toolTip;
+        private readonly ContextMenuStrip _treeMenu = new ContextMenuStrip();
+
+        /// <summary>Pedido para abrir a página de disciplinas.</summary>
+        public event EventHandler AddDisciplineRequested;
 
         private List<Disciplina> _disciplines = new List<Disciplina>();
         private List<Pasta> _folders = new List<Pasta>();
@@ -87,6 +91,7 @@ namespace StudyOrganizer.Presentation.Forms
                 ColumnCount = 1,
                 RowCount = 2
             };
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -152,8 +157,8 @@ namespace StudyOrganizer.Presentation.Forms
                 Dock = DockStyle.Fill,
                 Orientation = Orientation.Vertical,
                 SplitterDistance = 315,
-                Panel1MinSize = 220,
-                Panel2MinSize = 280,
+                Panel1MinSize = 100,
+                Panel2MinSize = 100,
                 FixedPanel = FixedPanel.Panel1,
                 BackColor = AppTheme.Background,
                 BorderStyle = BorderStyle.None
@@ -178,6 +183,8 @@ namespace StudyOrganizer.Presentation.Forms
             _tree.ShowRootLines = true;
             _tree.ShowPlusMinus = true;
             _tree.AfterSelect += TreeAfterSelect;
+            _tree.MouseDown += TreeMouseDown;
+            _tree.MouseUp += TreeMouseUp;
             leftCard.Controls.Add(_tree);
             leftCard.Controls.Add(treeHeading);
             split.Panel1.Padding = new Padding(0, 0, 10, 0);
@@ -188,6 +195,35 @@ namespace StudyOrganizer.Presentation.Forms
             root.Controls.Add(toolbar, 0, 0);
             root.Controls.Add(split, 0, 1);
             Controls.Add(root);
+
+            // A barra de botões ocupa as linhas necessárias; o separador acompanha a largura.
+            toolbar.WrapContents = true;
+            toolbar.AutoScroll = false;
+            EventHandler fitToolbar = delegate
+            {
+                // Simula a quebra de linhas para saber a altura necessária.
+                int available = ClientSize.Width - SystemInformation.VerticalScrollBarWidth - toolbar.Margin.Horizontal;
+                int x = 0, rows = 1, rowHeight = 0;
+                foreach (Control control in toolbar.Controls)
+                {
+                    int width = control.Width + control.Margin.Horizontal;
+                    if (x > 0 && x + width > available)
+                    {
+                        rows++;
+                        x = 0;
+                    }
+                    x += width;
+                    rowHeight = Math.Max(rowHeight, control.Height + control.Margin.Vertical);
+                }
+                int height = Math.Max(48, rows * rowHeight + toolbar.Padding.Vertical + toolbar.Margin.Vertical);
+                root.RowStyles[0].Height = height;
+                AutoScrollMinSize = new Size(320, height + 480);
+                root.PerformLayout();
+            };
+            SizeChanged += fitToolbar;
+            Layout += delegate { fitToolbar(this, EventArgs.Empty); };
+            AutoScroll = true;
+            KeepSplitProportion(split, 315, 0.42);
 
             _toolTip = new ToolTip();
             _toolTip.AutoPopDelay = 8000;
@@ -281,8 +317,8 @@ namespace StudyOrganizer.Presentation.Forms
                 AutoScaleMode = AutoScaleMode.Font,
                 Orientation = Orientation.Vertical,
                 SplitterDistance = 190,
-                Panel1MinSize = 120,
-                Panel2MinSize = 150,
+                Panel1MinSize = 60,
+                Panel2MinSize = 60,
                 BorderStyle = BorderStyle.None
             };
 
@@ -308,8 +344,33 @@ namespace StudyOrganizer.Presentation.Forms
             notesCard.Controls.Add(noteActions);
             notesCard.Controls.Add(notesHeading);
 
+            noteActions.WrapContents = true;
+            noteActions.Layout += delegate
+            {
+                int bottom = 0;
+                foreach (Control control in noteActions.Controls)
+                    bottom = Math.Max(bottom, control.Bottom);
+                int height = Math.Max(39, bottom + 2);
+                if (noteActions.Height != height)
+                    noteActions.Height = height;
+            };
+            KeepSplitProportion(noteSplit, 190, 0.35);
+
             parent.Controls.Add(notesCard);
             parent.Controls.Add(detailsCard);
+        }
+
+        /// <summary>Ao mudar a largura, o painel esquerdo usa no máximo a largura original.</summary>
+        private static void KeepSplitProportion(SplitContainer split, int preferred, double share)
+        {
+            int lastWidth = 0;
+            split.SizeChanged += delegate
+            {
+                if (split.Width == lastWidth || split.Width < 220)
+                    return;
+                lastWidth = split.Width;
+                split.SplitterDistance = Math.Max(split.Panel1MinSize, Math.Min(preferred, (int)(split.Width * share)));
+            };
         }
 
         public void RefreshData()
@@ -503,6 +564,98 @@ namespace StudyOrganizer.Presentation.Forms
                 ShowFolderDetails((Pasta)e.Node.Tag);
             else
                 ClearDetails();
+        }
+
+        private void TreeMouseDown(object sender, MouseEventArgs e)
+        {
+            TreeNode node = _tree.GetNodeAt(e.X, e.Y);
+            if (node == null)
+            {
+                _tree.SelectedNode = null;
+                ClearDetails();
+                _deleteNoteButton.Enabled = false;
+            }
+            else if (e.Button == MouseButtons.Right)
+            {
+                _tree.SelectedNode = node;
+            }
+        }
+
+        private void TreeMouseUp(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Right)
+                return;
+            TreeNode node = _tree.GetNodeAt(e.X, e.Y);
+            if (node == null)
+                return;
+
+            string label;
+            if (node.Tag is Disciplina) label = "Eliminar disciplina";
+            else if (node.Tag is Pasta) label = "Eliminar pasta";
+            else if (node.Tag is Documento) label = "Eliminar documento";
+            else return;
+
+            _treeMenu.Items.Clear();
+            _treeMenu.Items.Add(label, null, delegate { DeleteItem(node.Tag); });
+            _treeMenu.Items.Add(new ToolStripSeparator());
+            _treeMenu.Items.Add("Adicionar disciplina", null, delegate
+            {
+                if (AddDisciplineRequested != null)
+                    AddDisciplineRequested(this, EventArgs.Empty);
+            });
+            _treeMenu.Items.Add("Adicionar pasta", null, CreateFolderAction);
+            _treeMenu.Show(_tree, e.Location);
+        }
+
+        private void DeleteItem(object item)
+        {
+            var discipline = item as Disciplina;
+            var folder = item as Pasta;
+            var document = item as Documento;
+            string question;
+
+            if (discipline != null)
+            {
+                question = "Eliminar a disciplina '" + discipline.Nome + "'? Só é possível sem pastas nem documentos associados.";
+            }
+            else if (folder != null)
+            {
+                foreach (Pasta child in _folders)
+                {
+                    if (child.PastaPaiId == folder.Id)
+                    {
+                        MessageBox.Show(FindForm(), "Esta pasta tem subpastas. Elimina primeiro as subpastas.",
+                            "Eliminar pasta", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+                }
+                question = "Eliminar a pasta '" + folder.Nome + "'? Os documentos não são eliminados, apenas saem da pasta.";
+            }
+            else if (document != null)
+            {
+                question = "Eliminar o documento '" + document.NomeApresentacao +
+                    "' da biblioteca? As notas dele também são eliminadas. O ficheiro no disco mantém-se.";
+            }
+            else
+            {
+                return;
+            }
+
+            if (MessageBox.Show(FindForm(), question, "Confirmar eliminação",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
+
+            try
+            {
+                if (discipline != null) _facade.EliminarDisciplinaSegura(discipline.Id);
+                else if (folder != null) _facade.Pastas.Delete(folder.Id);
+                else _facade.Documentos.Delete(document.Id);
+                RefreshTree();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(FindForm(), ex.Message, "Eliminar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void ShowDocumentDetails(Documento document)
